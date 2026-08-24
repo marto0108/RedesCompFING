@@ -15,32 +15,27 @@ def metric(server):
         server.sendall((f"METRIC RAM_VALUE {psutil.virtual_memory().percent}").encode(FORMAT))
         time.sleep(2)
 
-
 def client():
-    #Conectarse a server
+    #Discover 
+
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.connect(("localhost", 6050))
     print(server.recv(1024))
-    reg = False
 
-    while reg == False:
-        parts = input().split()
-        command = parts[0]
-        key = parts[1] if len(parts) > 1 else ""
-        #CHECK COMMAND SEA REGISTER Y KEY NO SEA VACIO
-        if command != "REGISTER" or key == "":
-            print("Please REGISTER before continuing")
-        else:
-            server.sendall(f"{command} {key}\n".encode())
-            response = server.recv(1024).decode()
-            print(response)
-            if(response == "VALID KEY\n"):
-                reg = True
-                print("You have been registered succesfully")
-            else:
-                print("Invalid key, please try again")
+    while True:
+        server.sendall(input("hola").encode(FORMAT))
+        response = server.recv(1024).decode()
 
-    #Despues del register crear dos hilos, uno que recibe y otro que envia las metricas cada 15scomp
-    metric(server)
-
+        match response:
+            case "REG_RESP\n":
+                #enviar cliente_comun.py
+                print(response)
+                break
+            case "ADMIN_RESP\n":
+                #enviar cliente_admin.py
+                print(response)
+                break
+            case "ERROR\n":
+                print(response)
+        
 client()

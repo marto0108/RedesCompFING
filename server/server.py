@@ -6,6 +6,7 @@ CLIENT_KEY = "123"
 HOST = "localhost"
 PORT = 6050
 FORMAT = 'utf-8'
+INTENTOS = 3
 
 def admin_menu(client_socket, addr):
     client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode('utf-8'))
@@ -25,30 +26,39 @@ def client_menu(client_socket, addr):
 
 def handle_client(client_socket, addr):
     client_socket.sendall("Please Register as a User or Admin\n".encode(FORMAT))
-    
-    while True:
-        command, arg = client_socket.recv(1024).decode(FORMAT).split()
-        match command:
-            case "REGISTER":
-                if arg == CLIENT_KEY:
-                    client_socket.sendall("VALID KEY\n".encode(FORMAT))
-                    client_menu(client_socket, addr)
-                    break
-                else:
-                    client_socket.sendall("INVALID KEY\n".encode(FORMAT))
-            case "ADMIN":
-                if arg == ADMIN_KEY:
-                    client_socket.sendall("Admin access granted.\n".encode(FORMAT))
-                    admin_menu(client_socket, addr)
-                    break
-                else:
-                    client_socket.sendall("Invalid admin key. Please try again\n".encode(FORMAT))
-            case "QUIT":
-                break
-            case _:
-                client_socket.sendall("Invalid command. Please insert REGISTER or ADMIN and the provided key.\n".encode(FORMAT))
+    tries = INTENTOS
+    while tries > 0:
+        message = client_socket.recv(1024).decode(FORMAT).split()
+        command = message[0]
+        arg = message[1] if len(message) > 1 else ""
 
-    client_socket.sendall("Closing connection to server\n".encode(FORMAT))
+        if len(message) > 2:
+                tries -= 1
+                client_socket.sendall("ERROR\n".encode(FORMAT))   
+        else:
+            match command: 
+                case "REGISTER":
+                    if arg == CLIENT_KEY:
+                        client_socket.sendall("REG_RESP\n".encode(FORMAT))
+                        client_menu(client_socket, addr)
+                        break
+                    else:
+                        tries -= 1
+                        client_socket.sendall("ERROR\n".encode(FORMAT))
+                case "ADMIN":
+                    if arg == ADMIN_KEY:
+                        client_socket.sendall("ADMIN_RESP\n".encode(FORMAT))
+                        admin_menu(client_socket, addr)
+                        break
+                    else:
+                        tries -= 1
+                        client_socket.sendall("ERROR\n".encode(FORMAT))
+                case "QUIT":
+                    break
+                case _:
+                    tries -= 1
+                    client_socket.sendall("ERROR\n".encode(FORMAT))
+
     client_socket.close()
     return
 
