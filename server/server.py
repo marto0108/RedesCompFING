@@ -20,14 +20,8 @@ def admin_menu(client_socket, addr):
     return
 
 def client_menu(client_socket, addr):
-    client_socket.sendall("Welcome to the Client Menu. You can perform client tasks here.\n".encode('utf-8'))
-    # Add client functionalities here
     while True:
-        command = client_socket.recv(1024).decode(FORMAT).strip()
-        if command == "QUIT":
-            break
-        client_socket.sendall("Client command received: ".encode(FORMAT) + command.encode(FORMAT) + "\n".encode(FORMAT))
-    return
+        print(client_socket.recv(1024).decode())
 
 def handle_client(client_socket, addr):
     client_socket.sendall("Please Register as a User or Admin\n".encode(FORMAT))
@@ -37,11 +31,11 @@ def handle_client(client_socket, addr):
         match command:
             case "REGISTER":
                 if arg == CLIENT_KEY:
-                    client_socket.sendall("Client access granted.\n".encode(FORMAT))
+                    client_socket.sendall("VALID KEY\n".encode(FORMAT))
                     client_menu(client_socket, addr)
                     break
                 else:
-                    client_socket.sendall("Invalid client key. Please try again.\n".encode(FORMAT))
+                    client_socket.sendall("INVALID KEY\n".encode(FORMAT))
             case "ADMIN":
                 if arg == ADMIN_KEY:
                     client_socket.sendall("Admin access granted.\n".encode(FORMAT))
