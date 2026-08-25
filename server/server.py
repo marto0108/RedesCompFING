@@ -1,5 +1,7 @@
 from socket import *
 import threading
+from collections import deque
+import queue
 
 ADMIN_KEY = "admin123"
 CLIENT_KEY = "123"
@@ -9,6 +11,25 @@ FORMAT = 'utf-8'
 INTENTOS = 3
 UMBRAL_CPU = 80.0
 UMBRAL_MEM = 80.0
+
+agents = {}
+last_id = 0;
+agents_lock = threading.Lock()
+
+def registrarCliente(conn, addr):
+    global last_id
+    global agents
+    global agents_lock
+    with agents_lock:
+        agents[last_id] = {
+            "conn": conn,
+            "addr": addr,
+            "metricas": {"CPU": deque(maxlen=10), "MEM": deque(maxlen=10)},
+            "cola_resp": queue.Queue(),
+            "cli_lock": threading.Lock()
+        }
+        last_id += 1
+
 
 def admin_menu(client_socket, addr):
     client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode('utf-8'))
@@ -41,7 +62,10 @@ def handle_client(client_socket, addr):
             match command: 
                 case "REGISTER":
                     if arg == CLIENT_KEY:
+                        registrarCliente(client_socket, addr)
                         client_socket.sendall("REG_RESP\n".encode(FORMAT))
+                        for agent_key in agents:
+                            print("id:", agent_key, "address:", agents[agent_key]["addr"])
                         client_menu(client_socket, addr)
                         break
                     else:
