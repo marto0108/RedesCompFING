@@ -3,6 +3,8 @@ import threading
 import psutil
 import time
 
+from compartido import descubrir_udp
+
 FORMAT = 'utf-8'
 
 #ESTO ESTA HECHO ASI NO MAS PARA IR PROBANDO
@@ -16,14 +18,20 @@ def metric(server):
         time.sleep(2)
 
 def client():
-    #Discover 
+    #Conectarse a server
+    datos = descubrir_udp()
+    if datos is None: 
+        return
 
+    ip, tcp_port, umbral_cpu, umbral_mem = datos
+    print(ip, tcp_port, umbral_cpu, umbral_mem)
+    
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.connect(("localhost", 6050))
+    server.connect((ip, tcp_port))
     print(server.recv(1024))
 
     while True:
-        server.sendall(input("hola").encode(FORMAT))
+        server.sendall(input().encode(FORMAT))
         response = server.recv(1024).decode()
 
         match response:

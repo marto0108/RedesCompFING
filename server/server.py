@@ -1,4 +1,4 @@
-import socket
+from socket import *
 import threading
 
 ADMIN_KEY = "admin123"
@@ -7,6 +7,8 @@ HOST = "localhost"
 PORT = 6050
 FORMAT = 'utf-8'
 INTENTOS = 3
+UMBRAL_CPU = 80.0
+UMBRAL_MEM = 80.0
 
 def admin_menu(client_socket, addr):
     client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode('utf-8'))
@@ -62,10 +64,34 @@ def handle_client(client_socket, addr):
     client_socket.close()
     return
 
-def server_init():
-    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
+def udp_server():
+    #abrir el socket para UDP (usa SOCK_DGRAM)
+    serverUDP = socket(AF_INET, SOCK_DGRAM)
+    serverUDP.bind((HOST, PORT))
+    print("binf udp")
+    print("[UDP] esperando DISCOVER")
+
+    while True : 
+        data, userAddress = serverUDP.recvfrom(1024)
+        print("llega mensaje")
+        msg = data.decode(FORMAT).strip() #con strip le saco los espacios al principio y al final
+
+        if msg == "DISCOVER":
+
+            #Esto se deberia de sacar cuando entreguemos, pero es para ver que anda
+            print(f"Recibi DISCOVER desde {userAddress}")
+
+            respuesta = f"SERVER {UMBRAL_CPU} {UMBRAL_MEM} {PORT}\n"
+            serverUDP.sendto(respuesta.encode(FORMAT), userAddress)
+
+def tcp_server():
+    
+   # abrir el socket para TCP (usa sock_stream)  
+    server = socket(AF_INET, SOCK_STREAM)
 
     server.bind((HOST, PORT))
+    print("bind tcp")
     server.listen()
 
     while True:
@@ -76,4 +102,8 @@ def server_init():
         client_thread.start()
 
 
-server_init()
+tcp_thread = threading.Thread(target = tcp_server)
+udp_thread = threading.Thread(target = udp_server) 
+
+tcp_thread.start()
+udp_thread.start()

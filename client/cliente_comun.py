@@ -19,8 +19,8 @@ def proc(server):
 
 
 def cliente_admin(server):
-    metric_thread = threading.thread(target = metric, args = (server))
+    metric_thread = threading.Thread(target = metric, args = (server))
     metric_thread.start()
 
-    proc_thread = threading.thread(target = proc, args = (server))
+    proc_thread = threading.Thread(target = proc, args = (server))
     proc_thread.start()
