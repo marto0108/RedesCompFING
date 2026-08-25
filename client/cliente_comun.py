@@ -3,10 +3,20 @@ import threading
 import psutil
 import time
 
-def metric(server):
+FORMAT = "utf-8"
+
+def metric(server, umbral_cpu, umbral_ram):
     while True:
-        server.sendall ((f"METRIC CPU_VALUE {psutil.cpu_percent()}").encode(FORMAT))
-        server.sendall((f"METRIC RAM_VALUE {psutil.virtual_memory().percent}").encode(FORMAT))
+        cpu_value = psutil.cpu_percent()
+        ram_value = psutil.virtual_memory().percent
+        if cpu_value < umbral_cpu:
+            server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
+        else:
+            server.sendall ((f"ALERT CPU_VALUE {cpu_value}\n").encode(FORMAT))
+        if  ram_value < umbral_ram:
+            server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
+        else:
+            server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
         time.sleep(2)
 
 def proc(server):
@@ -18,9 +28,9 @@ def proc(server):
                 print(f"Process ID: {process.pid}, Name: {process.name()}")
 
 
-def cliente_admin(server):
-    metric_thread = threading.Thread(target = metric, args = (server))
+def comun(server, umbral_cpu, umbral_ram):
+    metric_thread = threading.Thread(target = metric, args = (server, umbral_cpu, umbral_ram))
     metric_thread.start()
 
-    proc_thread = threading.Thread(target = proc, args = (server))
+    proc_thread = threading.Thread(target = proc, args = (server,))
     proc_thread.start()

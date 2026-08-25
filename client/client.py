@@ -3,6 +3,8 @@ import threading
 import psutil
 import time
 
+from cliente_comun import comun
+from cliente_admin import admin
 from compartido import descubrir_udp
 
 FORMAT = 'utf-8'
@@ -23,8 +25,7 @@ def client():
     if datos is None: 
         return
 
-    ip, tcp_port, umbral_cpu, umbral_mem = datos
-    print(ip, tcp_port, umbral_cpu, umbral_mem)
+    ip, tcp_port, umbral_cpu, umbral_ram = datos
     
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.connect((ip, tcp_port))
@@ -36,12 +37,12 @@ def client():
 
         match response:
             case "REG_RESP\n":
-                #enviar cliente_comun.py
                 print(response)
+                comun(server, umbral_cpu, umbral_ram)
                 break
             case "ADMIN_RESP\n":
-                #enviar cliente_admin.py
                 print(response)
+                admin(server)
                 break
             case "ERROR\n":
                 print(response)
