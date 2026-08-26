@@ -32,6 +32,8 @@ def client():
     print(server.recv(1024))
 
     while True:
+        
+
         server.sendall(input().encode(FORMAT))
         response = server.recv(1024).decode()
 
