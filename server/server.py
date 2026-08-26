@@ -27,7 +27,6 @@ def registrarCliente(conn, addr):
             "addr": addr,
             "cpu": deque(maxlen=10),
             "ram": deque(maxlen=10),
-            "cola_resp": queue.Queue(),
             "cli_lock": threading.Lock()
         }
         last_id += 1
@@ -49,13 +48,13 @@ def admin_menu(client_socket, addr):
     return
 
 def client_menu(client_socket, addr, id):
-
+    global agents_lock
     # Como TCP no funciona como mensajes separados el recv puede contener varios sendall, 
     # por eso precisamos un buffer y separa cada mensaje por el \n
 
     buffer = ""
-
-    while True:
+    active = True
+    while active:
         with agents[id]["cli_lock"]:
             data = client_socket.recv(1024).decode(FORMAT)
             if not data:
@@ -110,7 +109,13 @@ def client_menu(client_socket, addr, id):
                                 else:
                                     client_socket.sendall("ERROR".encode(FORMAT))
                     case "END":  
-                        print("hola") 
+                        active = False
+    with agents_lock:
+        del agents[id]
+    
+        for agent_key in agents:
+            print("id:", agent_key, "address:", agents[agent_key]["addr"])
+                        
 
 
 def handle_client(client_socket, addr):

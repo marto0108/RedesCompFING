@@ -21,7 +21,8 @@ def metric(server, umbral_cpu, umbral_ram, evento_cierre):
                 server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
             else:
                 server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
-        time.sleep(15)
+        if evento_cierre.wait(timeout=15):
+            break
 
 
 
@@ -64,6 +65,6 @@ def comun(server, umbral_cpu, umbral_ram):
             print("CIERRA METRIC")
             proc_thread.join()
             print("CIERRA PROC")
-            server.sendall(command.encode(FORMAT))
+            server.sendall((command + "\n").encode(FORMAT))
     server.close()
     
