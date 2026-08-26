@@ -3,7 +3,7 @@ import threading
 
 ADMIN_KEY = "admin123"
 CLIENT_KEY = "123"
-HOST = "localhost"
+HOST = ""
 PORT = 6050
 FORMAT = 'utf-8'
 INTENTOS = 3
@@ -11,20 +11,32 @@ UMBRAL_CPU = 80.0
 UMBRAL_MEM = 80.0
 
 def admin_menu(client_socket, addr):
-    client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode('utf-8'))
+    client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode(FORMAT))
     # Add admin functionalities here
     while True:
-        command = client_socket.recv(1024).decode('utf-8').strip()
+
+        data = client_socket.recv(1024)
+        if not data:
+            print(f"Cliente admin {addr} desconectado")
+            break
+
+        command = data.decode(FORMAT).strip()
         if command == "QUIT":
             break
         else:
-            client_socket.sendall("Admin command received: ".encode('utf-8') + command.encode('utf-8') + "\n".encode('utf-8'))
-    client_socket.sendall("Exiting Admin Menu.\n".encode('utf-8'))
+            client_socket.sendall("Admin command received: ".encode(FORMAT) + command.encode(FORMAT) + "\n".encode(FORMAT))
+    client_socket.sendall("Exiting Admin Menu.\n".encode(FORMAT))
     return
 
 def client_menu(client_socket, addr):
     while True:
-        print(client_socket.recv(1024).decode())
+        data = client_socket.recv(1024)
+        #Para que no printee basura cuando cortas la conexion 
+        if not data:
+            print(f"Cliente comun {addr} se ha desconectado")
+            break
+        print(data.decode(FORMAT))
+
 
 def handle_client(client_socket, addr):
     client_socket.sendall("Please Register as a User or Admin\n".encode(FORMAT))
@@ -89,7 +101,8 @@ def tcp_server():
     
    # abrir el socket para TCP (usa sock_stream)  
     server = socket(AF_INET, SOCK_STREAM)
-
+    #El ReUseAddress sirve para que no tire "Address already in use" cuando apagas el server y lo prendes de nuevo
+    server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
     server.bind((HOST, PORT))
     print("bind tcp")
     server.listen()
@@ -103,7 +116,8 @@ def tcp_server():
 
 
 tcp_thread = threading.Thread(target = tcp_server)
-udp_thread = threading.Thread(target = udp_server) 
+#El proceso no espera a que termine este hilo para morir, como el hilo tiene un while true, por eso uso daemon 
+udp_thread = threading.Thread(target = udp_server, daemon=True) 
 
 tcp_thread.start()
 udp_thread.start()
