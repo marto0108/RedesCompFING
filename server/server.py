@@ -61,17 +61,12 @@ def client_menu(client_socket, addr, id):
                 break
 
             buffer += data
-
             while "\n" in buffer:
                 message, buffer = buffer.split("\n", 1)
-
                 if not message:
                     continue
-
                 parts = message.split()
-
                 command = parts[0]
-
                 if len(parts) > 1:
                     atr_1 = parts[1]
                 else:
@@ -110,11 +105,14 @@ def client_menu(client_socket, addr, id):
                                     client_socket.sendall("ERROR".encode(FORMAT))
                     case "END":  
                         active = False
+
+    with agents[id]["cli_lock"]:
+        agents[id]["conn"].close()
     with agents_lock:
         del agents[id]
-    
-        for agent_key in agents:
-            print("id:", agent_key, "address:", agents[agent_key]["addr"])
+
+    for agent_key in agents:
+        print("id:", agent_key, "address:", agents[agent_key]["addr"])
                         
 
 
