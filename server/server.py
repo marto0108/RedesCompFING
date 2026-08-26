@@ -21,14 +21,19 @@ def registrarCliente(conn, addr):
     global agents
     global agents_lock
     with agents_lock:
+        id = last_id 
         agents[last_id] = {
             "conn": conn,
             "addr": addr,
-            "metricas": {"CPU": deque(maxlen=10), "MEM": deque(maxlen=10)},
+            "cpu": deque(maxlen=10),
+            "ram": deque(maxlen=10),
             "cola_resp": queue.Queue(),
             "cli_lock": threading.Lock()
         }
         last_id += 1
+    return id
+
+
 
 
 def admin_menu(client_socket, addr):
@@ -43,9 +48,70 @@ def admin_menu(client_socket, addr):
     client_socket.sendall("Exiting Admin Menu.\n".encode('utf-8'))
     return
 
-def client_menu(client_socket, addr):
+def client_menu(client_socket, addr, id):
+
+    # Como TCP no funciona como mensajes separados el recv puede contener varios sendall, 
+    # por eso precisamos un buffer y separa cada mensaje por el \n
+
+    buffer = ""
+
     while True:
-        print(client_socket.recv(1024).decode())
+        with agents[id]["cli_lock"]:
+            data = client_socket.recv(1024).decode(FORMAT)
+            if not data:
+                break
+
+            buffer += data
+
+            while "\n" in buffer:
+                message, buffer = buffer.split("\n", 1)
+
+                if not message:
+                    continue
+
+                parts = message.split()
+
+                command = parts[0]
+
+                if len(parts) > 1:
+                    atr_1 = parts[1]
+                else:
+                    atr_1 = ""
+
+                if len(parts) > 2:
+                    atr_2 = float(parts[2])
+                else:
+                    atr_2 = ""
+
+                match command:
+                    case "METRIC":
+                        if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                            client_socket.sendall("ERROR".encode(FORMAT))
+                        else:    
+                            if atr_1 == "CPU_VALUE":
+                                agents[id]["cpu"].append(atr_2)
+                                print("id:", id, "cpu:", agents[id]["cpu"])
+
+                            elif atr_1 == "RAM_VALUE":
+                                agents[id]["ram"].append(atr_2)
+                                print("id:", id, "ram:", agents[id]["ram"])
+
+                            else:
+                                client_socket.sendall("ERROR".encode(FORMAT))
+                    case "ALERT":
+                        if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                            client_socket.sendall("ERROR".encode(FORMAT))
+                        else:    
+                            if atr_1 == "CPU_VALUE":
+                                agents[id]["cpu"].append(atr_2)
+                            else:
+                                if atr_1 == "RAM_VALUE":
+                                    agents[id]["ram"].append(atr_2)
+                                else:
+                                    client_socket.sendall("ERROR".encode(FORMAT))
+                    case "END":  
+                        print("hola") 
+
 
 def handle_client(client_socket, addr):
     client_socket.sendall("Please Register as a User or Admin\n".encode(FORMAT))
@@ -62,11 +128,15 @@ def handle_client(client_socket, addr):
             match command: 
                 case "REGISTER":
                     if arg == CLIENT_KEY:
-                        registrarCliente(client_socket, addr)
+                        id = registrarCliente(client_socket, addr)
+
                         client_socket.sendall("REG_RESP\n".encode(FORMAT))
+
                         for agent_key in agents:
                             print("id:", agent_key, "address:", agents[agent_key]["addr"])
-                        client_menu(client_socket, addr)
+
+                        client_menu(client_socket, addr, id)
+
                         break
                     else:
                         tries -= 1
