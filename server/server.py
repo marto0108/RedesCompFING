@@ -36,7 +36,6 @@ def registrarCliente(conn, addr):
 
 
 def admin_menu(client_socket, addr):
-    client_socket.sendall("Welcome to the Admin Menu. You can perform administrative tasks here.\n".encode(FORMAT))
     # Add admin functionalities here
     while True:
 
@@ -46,8 +45,13 @@ def admin_menu(client_socket, addr):
             break
 
         command = data.decode(FORMAT).strip()
-        if command == "QUIT":
+        if command == "END":
             break
+        elif command == "LIST_AGENTS":
+            with agents_lock:
+                ids = list(agents.keys())
+            respuesta = f"AGENTS {len(ids)} " + " ".join(str(i) for i in ids) + "\n"
+            client_socket.sendall(respuesta.encode(FORMAT)) 
         else:
             client_socket.sendall("Admin command received: ".encode(FORMAT) + command.encode(FORMAT) + "\n".encode(FORMAT))
     client_socket.sendall("Exiting Admin Menu.\n".encode(FORMAT))
@@ -86,7 +90,7 @@ def client_menu(client_socket, addr, id):
                 match command:
                     case "METRIC":
                         if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
-                            client_socket.sendall("ERROR".encode(FORMAT))
+                            client_socket.sendall("ERROR\n".encode(FORMAT))
                         else:    
                             if atr_1 == "CPU_VALUE":
                                 agents[id]["cpu"].append(atr_2)
@@ -97,10 +101,10 @@ def client_menu(client_socket, addr, id):
                                 print("id:", id, "ram:", agents[id]["ram"])
 
                             else:
-                                client_socket.sendall("ERROR".encode(FORMAT))
+                                client_socket.sendall("ERROR\n".encode(FORMAT))
                     case "ALERT":
                         if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
-                            client_socket.sendall("ERROR".encode(FORMAT))
+                            client_socket.sendall("ERROR\n".encode(FORMAT))
                         else:    
                             if atr_1 == "CPU_VALUE":
                                 agents[id]["cpu"].append(atr_2)
@@ -108,7 +112,7 @@ def client_menu(client_socket, addr, id):
                                 if atr_1 == "RAM_VALUE":
                                     agents[id]["ram"].append(atr_2)
                                 else:
-                                    client_socket.sendall("ERROR".encode(FORMAT))
+                                    client_socket.sendall("ERROR\n".encode(FORMAT))
                     case "END":  
                         active = False
 
@@ -123,48 +127,59 @@ def client_menu(client_socket, addr, id):
 
 
 def handle_client(client_socket, addr):
-    client_socket.sendall("Please Register as a User or Admin\n".encode(FORMAT))
     tries = INTENTOS
     while tries > 0:
-        message = client_socket.recv(1024).decode(FORMAT).split()
-        command = message[0]
-        arg = message[1] if len(message) > 1 else ""
+        try:
+            data = client_socket.recv(1024)
 
-        if len(message) > 2:
-                tries -= 1
-                client_socket.sendall("ERROR\n".encode(FORMAT))   
-        else:
-            match command: 
-                case "REGISTER":
-                    if arg == CLIENT_KEY:
-                        id = registrarCliente(client_socket, addr)
+            if not data: 
+                break
 
-                        client_socket.sendall("REG_RESP\n".encode(FORMAT))
+            message = data.decode(FORMAT).split()
 
-                        for agent_key in agents:
-                            print("id:", agent_key, "address:", agents[agent_key]["addr"])
+            if not message:
+                continue
 
-                        client_menu(client_socket, addr, id)
+            command = message[0]
+            arg = message[1] if len(message) > 1 else ""
 
-                        break
-                    else:
-                        tries -= 1
-                        client_socket.sendall("ERROR\n".encode(FORMAT))
-                case "ADMIN":
-                    if arg == ADMIN_KEY:
-                        client_socket.sendall("ADMIN_RESP\n".encode(FORMAT))
-                        admin_menu(client_socket, addr)
-                        break
-                    else:
-                        tries -= 1
-                        client_socket.sendall("ERROR\n".encode(FORMAT))
-                case "QUIT":
-                    break
-                case _:
+            if len(message) > 2:
                     tries -= 1
-                    client_socket.sendall("ERROR\n".encode(FORMAT))
+                    client_socket.sendall("ERROR\n".encode(FORMAT))   
+            else:
+                match command: 
+                    case "REGISTER":
+                        if arg == CLIENT_KEY:
+                            id = registrarCliente(client_socket, addr)
 
-    client_socket.close()
+                            client_socket.sendall("REG_RESP\n".encode(FORMAT))
+
+                            for agent_key in agents:
+                                print("id:", agent_key, "address:", agents[agent_key]["addr"])
+
+                            client_menu(client_socket, addr, id)
+
+                            break
+                        else:
+                            tries -= 1
+                            client_socket.sendall("ERROR\n".encode(FORMAT))
+                    case "ADMIN":
+                        if arg == ADMIN_KEY:
+                            client_socket.sendall("ADMIN_RESP\n".encode(FORMAT))
+                            admin_menu(client_socket, addr)
+                            break
+                        else:
+                            tries -= 1
+                            client_socket.sendall("ERROR\n".encode(FORMAT))
+                    case "END":
+                        break
+                    case _:
+                        tries -= 1
+                        client_socket.sendall("ERROR\n".encode(FORMAT))
+        except (ConnectionResetError, BrokenPipeError):
+            print(f"Conexion en {addr} fue interrumpida de golpe")
+        finally: 
+            client_socket.close()
     return
 
 

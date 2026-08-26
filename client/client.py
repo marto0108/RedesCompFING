@@ -29,12 +29,11 @@ def client():
     
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.connect((ip, tcp_port))
-    print(server.recv(1024))
 
     while True:
         
 
-        server.sendall(input().encode(FORMAT))
+        server.sendall((input() + "\n").encode(FORMAT))
         response = server.recv(1024).decode()
 
         match response:
