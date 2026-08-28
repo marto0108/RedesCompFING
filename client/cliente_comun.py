@@ -27,7 +27,7 @@ def metric(server, umbral_cpu, umbral_ram, evento_cierre):
 
 
 def proc(server, evento_cierre):
-    server.settimeout(1.0)
+    server.settimeout(0.5)
     while not evento_cierre.is_set():
         try:
             data = server.recv(1024)
@@ -47,15 +47,54 @@ def proc(server, evento_cierre):
             else:
                 print(message)
 
+def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
+    server.settimeout(1)
+    buffer = ""
+    data = ""
+    lastMetricTime = time.monotonic() #Cuenta el tiempo en segundos
+
+    while not evento_cierre.is_set():
+        try:
+            data = server.recv(1024)
+            if not data:
+                evento_cierre.set()
+                break
+            buffer += data.decode()
+        except TimeoutError:
+            pass
+        except (ConnectionResetError, BrokenPipeError, OSError):
+            evento_cierre.set()
+            break
+        while "\n" in buffer: 
+                linea, buffer = buffer.split("\n", 1)
+                if linea == "GET_PROC":
+                    processes = psutil.process_iter()
+                    proc = ''
+                    for process in processes:
+                        proc += f"Process ID: {process.pid} Name: {process.name()}"
+        if time.monotonic() - lastMetricTime >= 15:
+            try:
+                cpu_value = psutil.cpu_percent()
+                ram_value = psutil.virtual_memory().percent
+                if cpu_value < umbral_cpu:
+                    server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
+                else:
+                    server.sendall ((f"ALERT CPU_VALUE {cpu_value}\n").encode(FORMAT))
+                if  ram_value < umbral_ram:
+                    server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
+                else:
+                    server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
+                lastMetricTime = time.monotonic()
+            except (ConnectionResetError, BrokenPipeError, OSError):
+                evento_cierre.set()
+                break
+
 def comun(server, umbral_cpu, umbral_ram):
 
     evento_cierre = threading.Event()
         
-    metric_thread = threading.Thread(target = metric, args = (server, umbral_cpu, umbral_ram, evento_cierre))
+    metric_thread = threading.Thread(target = comunicacionServer, args = (server, evento_cierre, umbral_cpu, umbral_ram))
     metric_thread.start()
-
-    proc_thread = threading.Thread(target = proc, args = (server, evento_cierre))
-    proc_thread.start()
 
     while not evento_cierre.is_set():
         command = input()
@@ -63,8 +102,6 @@ def comun(server, umbral_cpu, umbral_ram):
             evento_cierre.set()
             metric_thread.join()
             print("CIERRA METRIC")
-            proc_thread.join()
-            print("CIERRA PROC")
             server.sendall((command + "\n").encode(FORMAT))
     server.close()
     
