@@ -33,7 +33,7 @@ def client():
     while True:
         
 
-        server.sendall((input() + "\n").encode(FORMAT))
+        server.sendall((input(">") + "\n").encode(FORMAT))
         response = server.recv(1024).decode()
 
         match response:

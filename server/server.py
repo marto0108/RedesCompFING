@@ -178,8 +178,7 @@ def handle_client(client_socket, addr):
                         client_socket.sendall("ERROR\n".encode(FORMAT))
         except (ConnectionResetError, BrokenPipeError):
             print(f"Conexion en {addr} fue interrumpida de golpe")
-        finally: 
-            client_socket.close()
+    client_socket.close()
     return
 
 
