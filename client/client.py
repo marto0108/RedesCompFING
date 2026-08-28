@@ -9,16 +9,6 @@ from compartido import descubrir_udp
 
 FORMAT = 'utf-8'
 
-#ESTO ESTA HECHO ASI NO MAS PARA IR PROBANDO
-#HAY MOMENTOS QUE TE MANDAN DOS COSAS SEGUIDAS Y TE PIDE EL INPUT IGUAL Y TENES QUE MANDAR VACIO NO MAS
-#Y AHI TE MANDA LO QUE TENDRIA QUE DECIRTE
-
-def metric(server):
-    while True:
-        server.sendall ((f"METRIC CPU_VALUE {psutil.cpu_percent()}").encode(FORMAT))
-        server.sendall((f"METRIC RAM_VALUE {psutil.virtual_memory().percent}").encode(FORMAT))
-        time.sleep(2)
-
 def client():
     #Conectarse a server
     datos = descubrir_udp()
