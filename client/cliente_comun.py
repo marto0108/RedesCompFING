@@ -41,9 +41,15 @@ def proc(server, evento_cierre):
         message = data.decode()
         with send_lock:
             if message == "GET_PROC":
-                processes = psutil.process_iter()
-                for process in processes:
-                    print(f"Process ID: {process.pid}, Name: {process.name()}")
+                partes = []
+                for p in psutil.process_iter(['pid', 'name'], ad_value=None):
+                    info = p.info
+                    if info['name'] is not None:
+                        partes.append(f"{info['pid']}:{info['name']}")
+
+                proc_str = ", ".join(partes)
+                server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
+                print(proc_str)
             else:
                 print(message)
 
@@ -54,24 +60,29 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
     lastMetricTime = time.monotonic() #Cuenta el tiempo en segundos
 
     while not evento_cierre.is_set():
+        message = ''
         try:
             data = server.recv(1024)
             if not data:
                 evento_cierre.set()
                 break
-            buffer += data.decode()
+            message = data.decode()
         except TimeoutError:
             pass
         except (ConnectionResetError, BrokenPipeError, OSError):
             evento_cierre.set()
             break
-        while "\n" in buffer: 
-                linea, buffer = buffer.split("\n", 1)
-                if linea == "GET_PROC":
-                    processes = psutil.process_iter()
-                    proc = ''
-                    for process in processes:
-                        proc += f"Process ID: {process.pid} Name: {process.name()}"
+        if message == "GET_PROC\n":
+            print("GET_PROC")
+            partes = []
+            for p in psutil.process_iter(['pid', 'name'], ad_value=None):
+                info = p.info
+                if info['name'] is not None:
+                    partes.append(f"{info['pid']}:{info['name']}")
+
+            proc_str = ", ".join(partes)
+            server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
+            print(proc_str)
         if time.monotonic() - lastMetricTime >= 15:
             try:
                 cpu_value = psutil.cpu_percent()

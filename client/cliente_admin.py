@@ -1,7 +1,22 @@
 FORMAT = 'utf-8'
+
+
+def recibir_linea(server, buffer):
+    #Lo que hace esta funcion es recibir la data y hasta que no llegue a un \n no parar de pedir y te retorna la linea completa
+    #Es necesaria para el get_proc por que envia tanta data que no te da en un recv solo y hacerlo enorme es una chanchada
+    #Y tcp no respeta frontera entre mensajes o algo asi podemos decir
+    
+    while "\n" not in buffer["message"]:
+        data = server.recv(4096)
+        if not data:
+            break
+        buffer["message"] += data.decode(FORMAT)
+    linea, buffer["message"] = buffer["message"].split("\n", 1)
+    return linea
+
 def admin(server):
     agentes = []
-
+    buffer = {"message": ""}
     while True : 
 
         entrada = input("> ").strip().split()
@@ -13,23 +28,23 @@ def admin(server):
 
         if comando == "L":
             server.sendall(("LIST_AGENTS\n").encode(FORMAT))
-            respuesta = server.recv(1024).decode(FORMAT).strip()
-
-            partes = respuesta.split()
-
+            linea = recibir_linea(server, buffer)
+            partes = linea.split()
             if partes[0] != "AGENTS":
-                print(f"Ocurrio un error en la respuesta {respuesta}")
+                print(f"Ocurrio un error en la respuesta {linea}")
                 break
-            
             cantidad = int(partes[1])
-
             agentes = partes[2:]
-
             print(f"Hay {cantidad} agentes conectados")
-
             for i, id_agente in enumerate(agentes, start=1):
-                print(f"    {i}, {id_agente}")
-
+                print(f"id: {id_agente}")
+        elif comando == "P":
+            if len(entrada) != 2 or not entrada[1].isnumeric():
+                print("Comando invalido")
+            else:
+                server.sendall((f"GET_PROC {entrada[1]}").encode(FORMAT))
+                linea = recibir_linea(server, buffer)
+                print(linea)
         elif comando == "END":
             server.sendall("END\n".encode(FORMAT))
             break 
