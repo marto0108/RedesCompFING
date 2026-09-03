@@ -74,7 +74,7 @@ def admin_menu(client_socket, addr):
                     print(response)
                     client_socket.sendall(response.encode(FORMAT))
             else:
-                client_socket.sendall(("No existe ese agente").encode(FORMAT))
+                client_socket.sendall(("No existe ese agente\n").encode(FORMAT))
                 
         else:
             client_socket.sendall("Admin command received: ".encode(FORMAT) + command.encode(FORMAT) + "\n".encode(FORMAT))

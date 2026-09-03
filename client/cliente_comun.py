@@ -6,26 +6,6 @@ import time
 FORMAT = "utf-8"
 send_lock = threading.Lock()
 
-def metric(server, umbral_cpu, umbral_ram, evento_cierre):
-    global send_lock
-    while not evento_cierre.is_set():
-        with send_lock: 
-  
-            cpu_value = psutil.cpu_percent()
-            ram_value = psutil.virtual_memory().percent
-            if cpu_value < umbral_cpu:
-                server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
-            else:
-                server.sendall ((f"ALERT CPU_VALUE {cpu_value}\n").encode(FORMAT))
-            if  ram_value < umbral_ram:
-                server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
-            else:
-                server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
-        if evento_cierre.wait(timeout=15):
-            break
-
-
-
 def proc(server, evento_cierre):
     server.settimeout(0.5)
     while not evento_cierre.is_set():
@@ -87,13 +67,14 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
             try:
                 cpu_value = psutil.cpu_percent()
                 ram_value = psutil.virtual_memory().percent
-                if cpu_value < umbral_cpu:
-                    server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
-                else:
+                
+                server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
+                
+                if cpu_value >= umbral_cpu:
                     server.sendall ((f"ALERT CPU_VALUE {cpu_value}\n").encode(FORMAT))
-                if  ram_value < umbral_ram:
-                    server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
-                else:
+                    
+                server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
+                if  ram_value >= umbral_ram:
                     server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
                 lastMetricTime = time.monotonic()
             except (ConnectionResetError, BrokenPipeError, OSError):
