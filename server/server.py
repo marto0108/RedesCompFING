@@ -75,7 +75,33 @@ def admin_menu(client_socket, addr):
                     client_socket.sendall(response.encode(FORMAT))
             else:
                 client_socket.sendall(("No existe ese agente\n").encode(FORMAT))
-                
+
+        elif command == "GET_METRIC":
+            if(len(buffer) != 3):
+                client_socket.sendall("ERROR formato invalido\n".encode(FORMAT))
+                continue
+
+            id_cliente = buffer[1]
+            metrica = buffer[2]
+
+            if metrica != "CPU" and metrica != "MEM":
+                client_socket.sendall("ERROR metrica invalida\n".encode(FORMAT))
+                continue
+            else:
+                clave = metrica.lower()
+
+            with agents_lock:
+                agent = agents.get(int(id_cliente))
+                valores = list(agent[clave]) if agent else None
+
+            if valores is None:
+                client_socket.sendall("ERROR no existe ese agente\n".encode(FORMAT))
+
+            else: 
+                respuesta = f"MEASUREMENTS {id_cliente} {metrica} {len(valores)} " + " ".join(str(v) for v in valores) +  "\n"
+                client_socket.sendall(respuesta.encode(FORMAT))
+
+
         else:
             client_socket.sendall("Admin command received: ".encode(FORMAT) + command.encode(FORMAT) + "\n".encode(FORMAT))
     client_socket.sendall("Exiting Admin Menu.\n".encode(FORMAT))

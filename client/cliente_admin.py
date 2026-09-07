@@ -43,7 +43,7 @@ def admin(server):
             if len(entrada) != 2 or not entrada[1].isnumeric():
                 print("Comando invalido")
             elif not agentes:
-                print(f"No hay agentes para listar.")
+                print(f"Ejecute L previamente para poder usar este comando")
             else:
                 ordinal = int(entrada[1])
 
@@ -54,6 +54,30 @@ def admin(server):
                     server.sendall((f"GET_PROC {id_agente}\n").encode(FORMAT))
                     linea = recibir_linea(server, buffer)
                     print(linea)
+
+        elif comando == "M":
+            if(len(entrada) != 3 or not entrada[1].isnumeric()) :
+                print("Comando invalido.")
+
+            elif not agentes: 
+                print("Ejecute L previamente para poder usar este comando")
+
+            else: 
+                ordinal = int(entrada[1])
+                metrica = entrada[2].upper()
+
+                if ordinal < 1 or ordinal > len(agentes):
+                    print(f"Orden fuera de rango, va de 1 a {len(agentes)}")
+                
+                elif metrica != "CPU" and metrica != "MEM":
+                    print("Metrica invalida, debe ser CPU o MEM")
+            
+                else:
+                    id_agente = agentes[ordinal-1]
+                    server.sendall((f"GET_METRIC {id_agente} {metrica}\n").encode(FORMAT))
+                    linea = recibir_linea(server, buffer)
+                    print(linea)
+
         elif comando == "END":
             server.sendall("END\n".encode(FORMAT))
             break 
