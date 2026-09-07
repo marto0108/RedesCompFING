@@ -26,7 +26,7 @@ def registrarCliente(conn, addr):
             "conn": conn,
             "addr": addr,
             "cpu": deque(maxlen=10),
-            "ram": deque(maxlen=10),
+            "mem": deque(maxlen=10),
             "cli_lock": threading.Lock(), #Lock para que un admin solo a la vez acceda
             "cli_queue": queue.Queue() #La cola es para que el menu cliente ponga ahi los proc para el admin
         }
@@ -116,13 +116,13 @@ def client_menu(client_socket, addr, id):
                     if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
                         client_socket.sendall("ERROR\n".encode(FORMAT))
                     else:    
-                        if atr_1 == "CPU_VALUE":
+                        if atr_1 == "CPU":
                             agents[id]["cpu"].append(atr_2)
                             print("id:", id, "cpu:", agents[id]["cpu"])
 
-                        elif atr_1 == "RAM_VALUE":
-                            agents[id]["ram"].append(atr_2)
-                            print("id:", id, "ram:", agents[id]["ram"])
+                        elif atr_1 == "MEM":
+                            agents[id]["mem"].append(atr_2)
+                            print("id:", id, "mem:", agents[id]["mem"])
 
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
@@ -130,11 +130,11 @@ def client_menu(client_socket, addr, id):
                     if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
                         client_socket.sendall("ERROR\n".encode(FORMAT))
                     else:    
-                        if atr_1 == "CPU_VALUE":
+                        if atr_1 == "CPU":
                             agents[id]["cpu"].append(atr_2)
                         else:
-                            if atr_1 == "RAM_VALUE":
-                                agents[id]["ram"].append(atr_2)
+                            if atr_1 == "MEM":
+                                agents[id]["mem"].append(atr_2)
                             else:
                                 client_socket.sendall("ERROR\n".encode(FORMAT))
                 case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola

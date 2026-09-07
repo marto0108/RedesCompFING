@@ -15,7 +15,7 @@ def client():
     if datos is None: 
         return
 
-    ip, tcp_port, umbral_cpu, umbral_ram = datos
+    ip, tcp_port, umbral_cpu, umbral_mem = datos
     
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.connect((ip, tcp_port))
@@ -29,7 +29,7 @@ def client():
         match response:
             case "REG_RESP\n":
                 print(response)
-                comun(server, umbral_cpu, umbral_ram)
+                comun(server, umbral_cpu, umbral_mem)
                 break
             case "ADMIN_RESP\n":
                 print(response)

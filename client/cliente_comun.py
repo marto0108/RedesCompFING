@@ -33,7 +33,7 @@ def proc(server, evento_cierre):
             else:
                 print(message)
 
-def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
+def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
     server.settimeout(1)
     buffer = ""
     data = ""
@@ -65,27 +65,27 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
             print(proc_str)
         if time.monotonic() - lastMetricTime >= 15:
             try:
-                cpu_value = psutil.cpu_percent()
-                ram_value = psutil.virtual_memory().percent
+                CPU = psutil.cpu_percent()
+                MEM = psutil.virtual_memory().percent
                 
-                server.sendall ((f"METRIC CPU_VALUE {cpu_value}\n").encode(FORMAT))
+                server.sendall ((f"METRIC CPU {CPU}\n").encode(FORMAT))
                 
-                if cpu_value >= umbral_cpu:
-                    server.sendall ((f"ALERT CPU_VALUE {cpu_value}\n").encode(FORMAT))
+                if CPU >= umbral_cpu:
+                    server.sendall ((f"ALERT CPU {CPU}\n").encode(FORMAT))
                     
-                server.sendall((f"METRIC RAM_VALUE {ram_value}\n").encode(FORMAT))
-                if  ram_value >= umbral_ram:
-                    server.sendall((f"ALERT RAM_VALUE {ram_value}\n").encode(FORMAT))
+                server.sendall((f"METRIC MEM {MEM}\n").encode(FORMAT))
+                if  MEM >= umbral_mem:
+                    server.sendall((f"ALERT MEM {MEM}\n").encode(FORMAT))
                 lastMetricTime = time.monotonic()
             except (ConnectionResetError, BrokenPipeError, OSError):
                 evento_cierre.set()
                 break
 
-def comun(server, umbral_cpu, umbral_ram):
+def comun(server, umbral_cpu, umbral_mem):
 
     evento_cierre = threading.Event()
         
-    metric_thread = threading.Thread(target = comunicacionServer, args = (server, evento_cierre, umbral_cpu, umbral_ram))
+    metric_thread = threading.Thread(target = comunicacionServer, args = (server, evento_cierre, umbral_cpu, umbral_mem))
     metric_thread.start()
 
     while not evento_cierre.is_set():
