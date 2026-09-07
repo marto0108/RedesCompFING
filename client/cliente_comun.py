@@ -29,7 +29,7 @@ def proc(server, evento_cierre):
 
                 proc_str = ", ".join(partes)
                 server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
-                print(proc_str)
+                print("Sent Procs")
             else:
                 print(message)
 
@@ -62,7 +62,7 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_ram):
 
             proc_str = ", ".join(partes)
             server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
-            print(proc_str)
+            print("Sent Procs")
         if time.monotonic() - lastMetricTime >= 15:
             try:
                 cpu_value = psutil.cpu_percent()

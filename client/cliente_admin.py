@@ -42,18 +42,10 @@ def admin(server):
         elif comando == "P":
             if len(entrada) != 2 or not entrada[1].isnumeric():
                 print("Comando invalido")
-            elif not agentes:
-                print(f"No hay agentes para listar.")
             else:
-                ordinal = int(entrada[1])
-
-                if ordinal < 1 or ordinal > len(agentes):
-                    print(f"Orden fuera de rango, va de 1 a {len(agentes)}")
-                else:
-                    id_agente = agentes[ordinal-1]
-                    server.sendall((f"GET_PROC {id_agente}\n").encode(FORMAT))
-                    linea = recibir_linea(server, buffer)
-                    print(linea)
+                server.sendall((f"GET_PROC {entrada[1]}\n").encode(FORMAT))
+                linea = recibir_linea(server, buffer)
+                print(linea)
         elif comando == "END":
             server.sendall("END\n".encode(FORMAT))
             break 

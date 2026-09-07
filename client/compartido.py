@@ -1,6 +1,6 @@
 from socket import *
 
-broadcastAdress = "255.255.255.255"
+broadcastAdress = "localhost"
 serverPort = 6050
 
 def descubrir_udp(intentos=3, timeout=2.0): 
