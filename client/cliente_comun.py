@@ -62,7 +62,6 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
 
             proc_str = ", ".join(partes)
             server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
-            print(proc_str)
         if time.monotonic() - lastMetricTime >= 15:
             try:
                 CPU = psutil.cpu_percent()
