@@ -2,6 +2,8 @@ import socket
 import threading
 import psutil
 import time
+import select
+import sys
 
 FORMAT = "utf-8"
 send_lock = threading.Lock()
@@ -23,6 +25,7 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
         except TimeoutError:
             pass
         except (ConnectionResetError, BrokenPipeError, OSError):
+            print("Connection Error")
             evento_cierre.set()
             break
         try:    
@@ -64,7 +67,11 @@ def comun(server, umbral_cpu, umbral_mem):
     metric_thread.start()
 
     while not evento_cierre.is_set():
-        command = input()
+        listos, _, _ = select.select([sys.stdin], [], [], 1)
+        if not listos:
+            continue
+
+        command = sys.stdin.readline().strip()
         if command == "END":
             evento_cierre.set()
             metric_thread.join()
