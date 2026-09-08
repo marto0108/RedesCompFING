@@ -31,52 +31,33 @@ def admin(server):
             linea = recibir_linea(server, buffer)
             partes = linea.split()
             if partes[0] != "AGENTS":
-                print(f"Ocurrio un error en la respuesta {linea}")
+                print(f"Ocurrio un error en la respuesta {linea}\n")
                 break
-            cantidad = int(partes[1])
+            cantidad = partes[1]
             agentes = partes[2:]
             print(f"Hay {cantidad} agentes conectados")
             for i, id_agente in enumerate(agentes, start=1):
                 print(f"id: {id_agente}")
        
-        elif comando == "P":
-            if len(entrada) != 2 or not entrada[1].isnumeric():
+        elif comando == "P": #Se chequea si el id es un numero o es parte de los conectados en el server. La entrdada creo tenemos que chequearla aca si no no se como hacemos para mandar el mensaje, Un try y que sea vacio de ultima
+            if len(entrada) != 2:
                 print("Comando invalido")
-            elif not agentes:
-                print(f"Ejecute L previamente para poder usar este comando")
             else:
-                ordinal = int(entrada[1])
-
-                if ordinal < 1 or ordinal > len(agentes):
-                    print(f"Orden fuera de rango, va de 1 a {len(agentes)}")
-                else:
-                    id_agente = agentes[ordinal-1]
-                    server.sendall((f"GET_PROC {id_agente}\n").encode(FORMAT))
-                    linea = recibir_linea(server, buffer)
-                    print(linea)
+                id_agente = entrada[1]
+                server.sendall((f"GET_PROC {id_agente}\n").encode(FORMAT))
+                linea = recibir_linea(server, buffer)
+                print(linea)
 
         elif comando == "M":
-            if(len(entrada) != 3 or not entrada[1].isnumeric()) :
-                print("Comando invalido.")
-
-            elif not agentes: 
-                print("Ejecute L previamente para poder usar este comando")
-
-            else: 
-                ordinal = int(entrada[1])
-                metrica = entrada[2].upper()
-
-                if ordinal < 1 or ordinal > len(agentes):
-                    print(f"Orden fuera de rango, va de 1 a {len(agentes)}")
-                
-                elif metrica != "CPU" and metrica != "MEM":
-                    print("Metrica invalida, debe ser CPU o MEM")
-            
-                else:
-                    id_agente = agentes[ordinal-1]
-                    server.sendall((f"GET_METRIC {id_agente} {metrica}\n").encode(FORMAT))
-                    linea = recibir_linea(server, buffer)
-                    print(linea)
+            #Saque el validar que sea un agente. Que se haga solo server side eso
+            id_agente = entrada[1]
+            metrica = entrada[2].upper()
+#            if metrica != "CPU" and metrica != "MEM":
+#                print("Metrica invalida, debe ser CPU o MEM")
+            #else:
+            server.sendall((f"GET_METRIC {id_agente} {metrica}\n").encode(FORMAT))
+            linea = recibir_linea(server, buffer)
+            print(linea)
 
         elif comando == "END":
             server.sendall("END\n".encode(FORMAT))

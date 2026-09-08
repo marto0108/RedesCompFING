@@ -59,9 +59,11 @@ def admin_menu(client_socket, addr):
             client_socket.sendall(respuesta.encode(FORMAT)) 
         elif command == "GET_PROC":
             print(buffer[1])
-            agent = agents.get(int(buffer[1]))
-            print(list(agents.keys()), type(list(agents.keys())[0]) if agents else None)
-            print(buffer[1], type(buffer[1]))
+            try:
+                id_agente = int(buffer[1])
+                agent = agents.get(id_agente)
+            except ValueError:
+                agent = None
             if agent:
                 with agent["cli_lock"]:
                     agent["conn"].sendall(("GET_PROC\n").encode(FORMAT))
@@ -74,7 +76,7 @@ def admin_menu(client_socket, addr):
                     print(response)
                     client_socket.sendall(response.encode(FORMAT))
             else:
-                client_socket.sendall(("No existe ese agente\n").encode(FORMAT))
+                client_socket.sendall(("ERROR\n").encode(FORMAT))
 
         elif command == "GET_METRIC":
             if(len(buffer) != 3):
@@ -89,7 +91,11 @@ def admin_menu(client_socket, addr):
                 continue
             else:
                 clave = metrica.lower()
-
+            try:
+                id_cliente = int(id_cliente)
+            except ValueError:
+                client_socket.sendall("ERROR id invalido\n".encode(FORMAT))
+                continue
             with agents_lock:
                 agent = agents.get(int(id_cliente))
                 valores = list(agent[clave]) if agent else None
