@@ -38,10 +38,10 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
                 server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
 
             CPU = psutil.cpu_percent()
-            if CPU >= umbral_cpu:
+            if CPU > umbral_cpu:
                 server.sendall ((f"ALERT CPU {CPU}\n").encode(FORMAT))
             MEM = psutil.virtual_memory().percent
-            if  MEM >= umbral_mem:
+            if  MEM > umbral_mem:
                 server.sendall((f"ALERT MEM {MEM}\n").encode(FORMAT))
 
             if time.monotonic() - lastMetricTime >= 15:

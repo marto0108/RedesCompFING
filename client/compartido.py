@@ -1,9 +1,9 @@
 from socket import *
 
-broadcastAdress = "localhost"
+broadcastAdress = "255.255.255.255"
 serverPort = 6050
 
-def descubrir_udp(intentos=3, timeout=2.0): 
+def descubrir_udp(intentos=5, timeout=3): 
     clientSocket = socket(AF_INET, SOCK_DGRAM)
     clientSocket.setsockopt(SOL_SOCKET, SO_BROADCAST, 1)
     clientSocket.settimeout(timeout)
@@ -12,7 +12,6 @@ def descubrir_udp(intentos=3, timeout=2.0):
         clientSocket.sendto("DISCOVER\n".encode(), (broadcastAdress, serverPort))
         try:
             data, serverAddress = clientSocket.recvfrom(2048)
-
         except TimeoutError:
             continue
         
