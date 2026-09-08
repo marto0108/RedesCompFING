@@ -2,6 +2,8 @@ from socket import *
 import threading
 from collections import deque
 import queue
+import logging
+from pathlib import Path
 
 ADMIN_KEY = "admin123"
 CLIENT_KEY = "123"
@@ -9,8 +11,19 @@ HOST = ""
 PORT = 6050
 FORMAT = 'utf-8'
 INTENTOS = 3
-UMBRAL_CPU = 80.0
-UMBRAL_MEM = 80.0
+UMBRAL_CPU = 75.0
+UMBRAL_MEM = 75.0
+
+ALERT_LOG = Path(__file__).with_name("bitaco.log")
+alert_logger = logging.getLogger("alertas")
+alert_logger.setLevel(logging.WARNING)
+
+alert_handler = logging.FileHandler(ALERT_LOG, encoding="utf-8")
+alert_handler.setFormatter(
+    logging.Formatter("%(asctime)s | %(levelname)s | %(message)s")
+)
+alert_logger.addHandler(alert_handler)
+alert_logger.propagate = False
 
 agents = {}
 last_id = 0;
@@ -162,9 +175,21 @@ def client_menu(client_socket, addr, id):
                 else:
                     if atr_1 == "CPU":
                         print(f"ALERT CPU {atr_2} from agent {id}")
+                        alert_logger.warning(
+                            "agent_id=%s | address=%s | metric=CPU | value=%.2f",
+                            id,
+                            addr[0],
+                            atr_2,
+                        )
                     else:
                         if atr_1 == "MEM":
                             print(f"ALERT MEM {atr_2} from agent {id}")
+                            alert_logger.warning(
+                                "agent_id=%s | address=%s | metric=MEM | value=%.2f",
+                                id,
+                                addr[0],
+                                atr_2,
+                            )
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
             case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
