@@ -33,9 +33,6 @@ def registrarCliente(conn, addr):
         last_id += 1
     return id
 
-
-
-
 def admin_menu(client_socket, addr):
     # Add admin functionalities here
     while True:
@@ -70,13 +67,13 @@ def admin_menu(client_socket, addr):
                     try:
                         response = agent["cli_queue"].get(timeout=20)
                     except:
-                        client_socket.sendall(b"ERROR\n")
+                        client_socket.sendall(b"ERROR timeout\n")
                         continue
                     response = f"PROC {buffer[1]} {response}\n"
-                    print(response)
+
                     client_socket.sendall(response.encode(FORMAT))
             else:
-                client_socket.sendall(("ERROR\n").encode(FORMAT))
+                client_socket.sendall(("ERROR no agent\n").encode(FORMAT))
 
         elif command == "GET_METRIC":
             if(len(buffer) != 3):
@@ -113,67 +110,68 @@ def admin_menu(client_socket, addr):
     client_socket.sendall("Exiting Admin Menu.\n".encode(FORMAT))
     return
 
-def client_menu(client_socket, addr, id):
-    global agents_lock
-    # Como TCP no funciona como mensajes separados el recv puede contener varios sendall, 
-    # por eso precisamos un buffer y separa cada mensaje por el \n
-
-    buffer = ""
-    active = True
-    while active:
-        data = client_socket.recv(1024).decode(FORMAT)
+def recibir_linea(server, buffer):    
+    while "\n" not in buffer["message"]:
+        data = server.recv(4096)
         if not data:
             break
+        buffer["message"] += data.decode(FORMAT)
+    linea, buffer["message"] = buffer["message"].split("\n", 1)
+    return linea
 
-        buffer += data
-        while "\n" in buffer:
-            message, buffer = buffer.split("\n", 1)
-            if not message:
-                continue
-            parts = message.split()
-            command = parts[0]
-            if command == "METRIC" or command == "ALERT":
-                if len(parts) > 1:
-                    atr_1 = parts[1]
-                else:
-                    atr_1 = ""
+def client_menu(client_socket, addr, id):
+    global agents_lock
+    buffer = {"message": ""}
+    active = True
+    while active:
+        line = recibir_linea(client_socket, buffer)
+        parts = line.split()
+        command = parts[0]
+        if command == "METRIC" or command == "ALERT":
+            if len(parts) > 1:
+                atr_1 = parts[1]
+            else:
+                atr_1 = ""
 
-                if len(parts) > 2:
+            if len(parts) > 2:
+                try:
                     atr_2 = float(parts[2])
+                except ValueError:
+                    client_socket.sendall("ERROR\n".encode(FORMAT))
+            else:
+                atr_2 = ""
+
+        match command:
+            case "METRIC":
+                if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                    client_socket.sendall("ERROR\n".encode(FORMAT))
                 else:
-                    atr_2 = ""
+                    if atr_1 == "CPU":
+                        agents[id]["cpu"].append(atr_2)
+                        print("id:", id, "cpu:", agents[id]["cpu"])
 
-            match command:
-                case "METRIC":
-                    if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                    elif atr_1 == "MEM":
+                        agents[id]["mem"].append(atr_2)
+                        print("id:", id, "mem:", agents[id]["mem"])
+
+                    else:
                         client_socket.sendall("ERROR\n".encode(FORMAT))
-                    else:    
-                        if atr_1 == "CPU":
-                            agents[id]["cpu"].append(atr_2)
-                            print("id:", id, "cpu:", agents[id]["cpu"])
-
-                        elif atr_1 == "MEM":
+            case "ALERT":
+                if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                    client_socket.sendall("ERROR\n".encode(FORMAT))
+                else:
+                    if atr_1 == "CPU":
+                        agents[id]["cpu"].append(atr_2)
+                    else:
+                        if atr_1 == "MEM":
                             agents[id]["mem"].append(atr_2)
-                            print("id:", id, "mem:", agents[id]["mem"])
-
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
-                case "ALERT":
-                    if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
-                        client_socket.sendall("ERROR\n".encode(FORMAT))
-                    else:    
-                        if atr_1 == "CPU":
-                            agents[id]["cpu"].append(atr_2)
-                        else:
-                            if atr_1 == "MEM":
-                                agents[id]["mem"].append(atr_2)
-                            else:
-                                client_socket.sendall("ERROR\n".encode(FORMAT))
-                case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
-                    procs = message.split(" ", 1)[1] if " " in message else ""
-                    agents[id]["cli_queue"].put(procs) 
-                case "END":  
-                    active = False
+            case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
+                procs = line.split(" ", 1)[1] if " " in line else ""
+                agents[id]["cli_queue"].put(procs)
+            case "END":
+                active = False
     with agents[id]["cli_lock"]:
         agents[id]["conn"].close()
     with agents_lock:
