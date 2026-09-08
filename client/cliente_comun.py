@@ -6,33 +6,6 @@ import time
 FORMAT = "utf-8"
 send_lock = threading.Lock()
 
-def proc(server, evento_cierre):
-    server.settimeout(0.5)
-    while not evento_cierre.is_set():
-        try:
-            data = server.recv(1024)
-        except TimeoutError:
-            continue    
-        except (ConnectionResetError, BrokenPipeError, OSError):    #Si ce cierra el servidor
-            evento_cierre.set()
-            print("Error de conexion")                  
-            break
-
-        message = data.decode()
-        with send_lock:
-            if message == "GET_PROC":
-                partes = []
-                for p in psutil.process_iter(['pid', 'name'], ad_value=None):
-                    info = p.info
-                    if info['name'] is not None:
-                        partes.append(f"{info['pid']}:{info['name']}")
-
-                proc_str = ", ".join(partes)
-                server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
-                print(proc_str)
-            else:
-                print(message)
-
 def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
     server.settimeout(1)
     buffer = ""
