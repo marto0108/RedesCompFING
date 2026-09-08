@@ -25,33 +25,36 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
         except (ConnectionResetError, BrokenPipeError, OSError):
             evento_cierre.set()
             break
-        if message == "GET_PROC\n":
-            print("GET_PROC")
-            partes = []
-            for p in psutil.process_iter(['pid', 'name'], ad_value=None):
-                info = p.info
-                if info['name'] is not None:
-                    partes.append(f"{info['pid']}:{info['name']}")
+        try:    
+            if message == "GET_PROC\n":
+                print("GET_PROC")
+                partes = []
+                for p in psutil.process_iter(['pid', 'name'], ad_value=None):
+                    info = p.info
+                    if info['name'] is not None:
+                        partes.append(f"{info['pid']}:{info['name']}")
 
-            proc_str = ", ".join(partes)
-            server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
-        if time.monotonic() - lastMetricTime >= 15:
-            try:
+                proc_str = ", ".join(partes)
+                server.sendall(f"PROC {proc_str}\n".encode(FORMAT))
+
+            CPU = psutil.cpu_percent()
+            if CPU >= umbral_cpu:
+                server.sendall ((f"ALERT CPU {CPU}\n").encode(FORMAT))
+            MEM = psutil.virtual_memory().percent
+            if  MEM >= umbral_mem:
+                server.sendall((f"ALERT MEM {MEM}\n").encode(FORMAT))
+
+            if time.monotonic() - lastMetricTime >= 15:
                 CPU = psutil.cpu_percent()
                 MEM = psutil.virtual_memory().percent
-                
-                server.sendall ((f"METRIC CPU {CPU}\n").encode(FORMAT))
-                
-                if CPU >= umbral_cpu:
-                    server.sendall ((f"ALERT CPU {CPU}\n").encode(FORMAT))
-                    
+                server.sendall ((f"METRIC CPU {CPU}\n").encode(FORMAT))                    
                 server.sendall((f"METRIC MEM {MEM}\n").encode(FORMAT))
-                if  MEM >= umbral_mem:
-                    server.sendall((f"ALERT MEM {MEM}\n").encode(FORMAT))
                 lastMetricTime = time.monotonic()
-            except (ConnectionResetError, BrokenPipeError, OSError):
-                evento_cierre.set()
-                break
+        except (ConnectionResetError, BrokenPipeError, OSError):
+            print("Connection Error")
+            evento_cierre.set()
+
+            break
 
 def comun(server, umbral_cpu, umbral_mem):
 

@@ -161,10 +161,10 @@ def client_menu(client_socket, addr, id):
                     client_socket.sendall("ERROR\n".encode(FORMAT))
                 else:
                     if atr_1 == "CPU":
-                        agents[id]["cpu"].append(atr_2)
+                        print(f"ALERT CPU {atr_2} from agent {id}")
                     else:
                         if atr_1 == "MEM":
-                            agents[id]["mem"].append(atr_2)
+                            print(f"ALERT MEM {atr_2} from agent {id}")
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
             case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
