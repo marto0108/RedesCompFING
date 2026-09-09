@@ -14,7 +14,7 @@ INTENTOS = 3
 UMBRAL_CPU = 75.0
 UMBRAL_MEM = 75.0
 
-ALERT_LOG = Path(__file__).with_name("bitaco.log")
+ALERT_LOG = Path(__file__).with_name("bitacora.log")
 alert_logger = logging.getLogger("alertas")
 alert_logger.setLevel(logging.WARNING)
 
@@ -273,6 +273,7 @@ def udp_server():
     while True : 
         data, userAddress = serverUDP.recvfrom(1024)
         print("llega mensaje")
+        print(data, userAddress)
         msg = data.decode(FORMAT).strip() #con strip le saco los espacios al principio y al final
 
         if msg == "DISCOVER":
