@@ -125,9 +125,13 @@ def admin_menu(client_socket, addr):
 
 def recibir_linea(server, buffer):    
     while "\n" not in buffer["message"]:
-        data = server.recv(4096)
+        try: 
+            data = server.recv(4096)
+        except(ConnectionResetError, BrokenPipeError, OSError):
+            return None
+
         if not data:
-            break
+            return None
         buffer["message"] += data.decode(FORMAT)
     linea, buffer["message"] = buffer["message"].split("\n", 1)
     return linea
@@ -136,71 +140,90 @@ def client_menu(client_socket, addr, id):
     global agents_lock
     buffer = {"message": ""}
     active = True
-    while active:
-        line = recibir_linea(client_socket, buffer)
-        parts = line.split()
-        command = parts[0]
-        if command == "METRIC" or command == "ALERT":
-            if len(parts) > 1:
-                atr_1 = parts[1]
-            else:
-                atr_1 = ""
+    try: 
+        while active:
+            line = recibir_linea(client_socket, buffer)
 
-            if len(parts) > 2:
-                try:
-                    atr_2 = float(parts[2])
-                except ValueError:
-                    client_socket.sendall("ERROR\n".encode(FORMAT))
-            else:
-                atr_2 = ""
+            if line is None:
+                print(f"Agente {id} {addr} se desconecto sin END")
+                break
 
-        match command:
-            case "METRIC":
-                if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
-                    client_socket.sendall("ERROR\n".encode(FORMAT))
+            parts = line.split()
+
+            if not parts:
+                client_socket.sendall("ERROR\n".encode(FORMAT))
+                continue
+
+            command = parts[0]
+            if command == "METRIC" or command == "ALERT":
+                if len(parts) > 1:
+                    atr_1 = parts[1]
                 else:
-                    if atr_1 == "CPU":
-                        agents[id]["cpu"].append(atr_2)
-                        print("id:", id, "cpu:", agents[id]["cpu"])
+                    atr_1 = ""
 
-                    elif atr_1 == "MEM":
-                        agents[id]["mem"].append(atr_2)
-                        print("id:", id, "mem:", agents[id]["mem"])
-
-                    else:
+                if len(parts) > 2:
+                    try:
+                        atr_2 = float(parts[2])
+                    except ValueError:
                         client_socket.sendall("ERROR\n".encode(FORMAT))
-            case "ALERT":
-                if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
-                    client_socket.sendall("ERROR\n".encode(FORMAT))
                 else:
-                    if atr_1 == "CPU":
-                        print(f"ALERT CPU {atr_2} from agent {id}")
-                        alert_logger.warning(
-                            "agent_id=%s | address=%s | metric=CPU | value=%.2f",
-                            id,
-                            addr[0],
-                            atr_2,
-                        )
+                    atr_2 = ""
+
+            match command:
+                case "METRIC":
+                    if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                        client_socket.sendall("ERROR\n".encode(FORMAT))
                     else:
-                        if atr_1 == "MEM":
-                            print(f"ALERT MEM {atr_2} from agent {id}")
+                        if atr_1 == "CPU":
+                            agents[id]["cpu"].append(atr_2)
+                            print("id:", id, "cpu:", agents[id]["cpu"])
+
+                        elif atr_1 == "MEM":
+                            agents[id]["mem"].append(atr_2)
+                            print("id:", id, "mem:", agents[id]["mem"])
+
+                        else:
+                            client_socket.sendall("ERROR\n".encode(FORMAT))
+                case "ALERT":
+                    if (atr_1 == "" or (atr_2 == "" or atr_2 > 100.0 or atr_2 < 0)):
+                        client_socket.sendall("ERROR\n".encode(FORMAT))
+                    else:
+                        if atr_1 == "CPU":
+                            print(f"ALERT CPU {atr_2} from agent {id}")
                             alert_logger.warning(
-                                "agent_id=%s | address=%s | metric=MEM | value=%.2f",
+                                "agent_id=%s | address=%s | metric=CPU | value=%.2f",
                                 id,
                                 addr[0],
                                 atr_2,
                             )
                         else:
-                            client_socket.sendall("ERROR\n".encode(FORMAT))
-            case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
-                procs = line.split(" ", 1)[1] if " " in line else ""
-                agents[id]["cli_queue"].put(procs)
-            case "END":
-                active = False
-    with agents[id]["cli_lock"]:
-        agents[id]["conn"].close()
-    with agents_lock:
-        del agents[id]
+                            if atr_1 == "MEM":
+                                print(f"ALERT MEM {atr_2} from agent {id}")
+                                alert_logger.warning(
+                                    "agent_id=%s | address=%s | metric=MEM | value=%.2f",
+                                    id,
+                                    addr[0],
+                                    atr_2,
+                                )
+                            else:
+                                client_socket.sendall("ERROR\n".encode(FORMAT))
+                case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
+                    procs = line.split(" ", 1)[1] if " " in line else ""
+                    agents[id]["cli_queue"].put(procs)
+                case "END":
+                    active = False
+    
+    finally: 
+        with agents_lock:
+            agents.pop(id, None)
+
+        try:
+            client_socket.close()
+        except OSError:
+            pass
+        
+        print(f"Agente {id} eliminado. Quedan: {list(agents.keys())}")
+        
 
     for agent_key in agents:
         print("id:", agent_key, "address:", agents[agent_key]["addr"])

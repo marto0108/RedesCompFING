@@ -63,12 +63,23 @@ def comun(server, umbral_cpu, umbral_mem):
     metric_thread = threading.Thread(target = comunicacionServer, args = (server, evento_cierre, umbral_cpu, umbral_mem))
     metric_thread.start()
 
-    while not evento_cierre.is_set():
-        command = input()
-        if command == "END":
-            evento_cierre.set()
-            metric_thread.join()
-            print("CIERRA METRIC")
-            server.sendall((command + "\n").encode(FORMAT))
-    server.close()
+    try: 
+        while not evento_cierre.is_set():
+            command = input()
+            if command == "END":
+                break
+    except(KeyboardInterrupt, EOFError):
+        print("\nCerrando cliente...")
+
+    finally:
+        evento_cierre.set()
+        metric_thread.join()
+        
+        try:
+            server.sendall("END\n".encode(FORMAT))
+        
+        except OSError:
+            pass
+        server.close()
+        print("Agente cerrado")
     
