@@ -349,12 +349,16 @@ try:
         time.sleep(1)
 except KeyboardInterrupt:
     print("\nApagando servidor...")
-    with conexiones_lock:
-        pendientes = list(conexiones)
-    for c in pendientes:
-        try:
-            c.shutdown(SHUT_RDWR)   # el recv de cada hilo devuelve ""
-        except OSError:
-            pass
-    time.sleep(0.5)                 # deja que los hilos hagan su limpieza
+
+    try:   
+        with conexiones_lock:
+            pendientes = list(conexiones)
+        for c in pendientes:
+            try:
+                c.shutdown(SHUT_RDWR)   # el recv de cada hilo devuelve ""
+            except OSError:
+                pass
+        time.sleep(0.5)                 # deja que los hilos hagan su limpieza
+    except KeyboardInterrupt: # Si se spamea el Control + C lo ignora y lo lee una vez sola
+        pass
     print(f"Servidor cerrado. Agentes que quedaban: {len(agents)}")

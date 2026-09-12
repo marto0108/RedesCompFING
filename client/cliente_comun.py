@@ -11,6 +11,7 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
     buffer = ""
     data = ""
     lastMetricTime = time.monotonic() #Cuenta el tiempo en segundos
+    psutil.cpu_percent()
 
     while not evento_cierre.is_set():
         message = ''
@@ -45,11 +46,10 @@ def comunicacionServer(server, evento_cierre, umbral_cpu, umbral_mem):
                 server.sendall((f"ALERT MEM {MEM}\n").encode(FORMAT))
 
             if time.monotonic() - lastMetricTime >= 15:
-                CPU = psutil.cpu_percent()
-                MEM = psutil.virtual_memory().percent
                 server.sendall ((f"METRIC CPU {CPU}\n").encode(FORMAT))                    
                 server.sendall((f"METRIC MEM {MEM}\n").encode(FORMAT))
                 lastMetricTime = time.monotonic()
+
         except (ConnectionResetError, BrokenPipeError, OSError):
             print("Connection Error")
             evento_cierre.set()
