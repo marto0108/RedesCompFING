@@ -20,22 +20,33 @@ def client():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.connect((ip, tcp_port))
 
-    while True:
-        
+    try:
+        while True:
+            
 
-        server.sendall((input(">") + "\n").encode(FORMAT))
-        response = server.recv(1024).decode()
+            server.sendall((input(">") + "\n").encode(FORMAT))
+            response = server.recv(1024).decode()
 
-        match response:
-            case "REG_RESP\n":
-                print(response)
-                comun(server, umbral_cpu, umbral_mem)
+            if not response :
+                print("La conexion con el servidor es inexistente")
                 break
-            case "ADMIN_RESP\n":
-                print(response)
-                admin(server)
-                break
-            case "ERROR\n":
-                print(response)
-        
+
+            match response:
+                case "REG_RESP\n":
+                    print(response)
+                    comun(server, umbral_cpu, umbral_mem)
+                    break
+                case "ADMIN_RESP\n":
+                    print(response)
+                    admin(server)
+                    break
+                case "ERROR\n":
+                    print(response)
+
+    except (KeyboardInterrupt, EOFError):
+        print("\nSaliendo...")
+    except OSError:
+        print("Se perdio la conexion con el servidor")
+    finally:
+        server.close()    
 client()
