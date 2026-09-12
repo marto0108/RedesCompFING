@@ -3,6 +3,7 @@ import threading
 from collections import deque
 import queue
 import logging
+import time 
 from pathlib import Path
 
 ADMIN_KEY = "admin123"
@@ -28,6 +29,9 @@ alert_logger.propagate = False
 agents = {}
 last_id = 0;
 agents_lock = threading.Lock()
+conexiones = set()
+conexiones_lock = threading.Lock()
+
 
 def registrarCliente(conn, addr):
     global last_id
@@ -280,8 +284,15 @@ def handle_client(client_socket, addr):
                     case _:
                         tries -= 1
                         client_socket.sendall("ERROR\n".encode(FORMAT))
-        except (ConnectionResetError, BrokenPipeError):
+
+        except (ConnectionResetError, BrokenPipeError, OSError):
             print(f"Conexion en {addr} fue interrumpida de golpe")
+            break
+    
+
+    with conexiones_lock:
+        conexiones.discard(client_socket)
+
     client_socket.close()
     return
 
@@ -321,13 +332,29 @@ def tcp_server():
         cli_socket, cli_address = server.accept()
         print(f"Connection from {cli_address} has been established.")
 
-        client_thread = threading.Thread(target=handle_client, args=(cli_socket, cli_address))
+        with conexiones_lock:
+            conexiones.add(cli_socket)
+
+        client_thread = threading.Thread(target=handle_client, args=(cli_socket, cli_address), daemon=True)
         client_thread.start()
 
-
-tcp_thread = threading.Thread(target = tcp_server)
-#El proceso no espera a que termine este hilo para morir, como el hilo tiene un while true, por eso uso daemon 
-udp_thread = threading.Thread(target = udp_server, daemon=True) 
+tcp_thread = threading.Thread(target=tcp_server, daemon=True)
+udp_thread = threading.Thread(target=udp_server, daemon=True)
 
 tcp_thread.start()
 udp_thread.start()
+
+try:
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    print("\nApagando servidor...")
+    with conexiones_lock:
+        pendientes = list(conexiones)
+    for c in pendientes:
+        try:
+            c.shutdown(SHUT_RDWR)   # el recv de cada hilo devuelve ""
+        except OSError:
+            pass
+    time.sleep(0.5)                 # deja que los hilos hagan su limpieza
+    print(f"Servidor cerrado. Agentes que quedaban: {len(agents)}")
