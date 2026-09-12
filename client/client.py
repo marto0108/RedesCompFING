@@ -53,6 +53,7 @@ def client():
     ip, tcp_port, umbral_cpu, umbral_mem = datos
     
     server = socket(AF_INET, SOCK_STREAM)
+
     server.connect((ip, tcp_port))
 
     try:
