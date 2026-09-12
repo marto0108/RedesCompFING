@@ -44,14 +44,13 @@ def registrarCliente(conn, addr):
             "addr": addr,
             "cpu": deque(maxlen=10),
             "mem": deque(maxlen=10),
-            "cli_lock": threading.Lock(), #Lock para que un admin solo a la vez acceda
-            "cli_queue": queue.Queue() #La cola es para que el menu cliente ponga ahi los proc para el admin
+            "cli_lock": threading.Lock(),
+            "cli_queue": queue.Queue()
         }
         last_id += 1
     return id
 
 def admin_menu(client_socket, addr):
-    # Add admin functionalities here
     while True:
 
         data = client_socket.recv(1024)
@@ -183,12 +182,14 @@ def client_menu(client_socket, addr, id):
                         client_socket.sendall("ERROR\n".encode(FORMAT))
                     else:
                         if atr_1 == "CPU":
-                            agents[id]["cpu"].append(atr_2)
-                            print("id:", id, "cpu:", agents[id]["cpu"])
+                            with agents_lock:
+                                agents[id]["cpu"].append(atr_2)
+                                print("id:", id, "cpu:", agents[id]["cpu"])
 
                         elif atr_1 == "MEM":
-                            agents[id]["mem"].append(atr_2)
-                            print("id:", id, "mem:", agents[id]["mem"])
+                            with agents_lock:
+                                agents[id]["mem"].append(atr_2)
+                                print("id:", id, "mem:", agents[id]["mem"])
 
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
@@ -215,7 +216,7 @@ def client_menu(client_socket, addr, id):
                                 )
                             else:
                                 client_socket.sendall("ERROR\n".encode(FORMAT))
-                case "PROC": #Ahora solo el menu_cliente recibe mensajes del cliente, y lo que sea para admin lo manda a la cola
+                case "PROC":
                     procs = line.split(" ", 1)[1] if " " in line else ""
                     agents[id]["cli_queue"].put(procs)
                 case "END":
@@ -312,21 +313,15 @@ def udp_server():
         data, userAddress = serverUDP.recvfrom(1024)
         print("llega mensaje")
         print(data, userAddress)
-        msg = data.decode(FORMAT).strip() #con strip le saco los espacios al principio y al final
+        msg = data.decode(FORMAT).strip() 
 
         if msg == "DISCOVER":
-
-            #Esto se deberia de sacar cuando entreguemos, pero es para ver que anda
             print(f"Recibi DISCOVER desde {userAddress}")
-
             respuesta = f"SERVER {UMBRAL_CPU} {UMBRAL_MEM} {PORT}\n"
             serverUDP.sendto(respuesta.encode(FORMAT), userAddress)
 
 def tcp_server():
-    
-   # abrir el socket para TCP (usa sock_stream)  
     server = socket(AF_INET, SOCK_STREAM)
-    #El ReUseAddress sirve para que no tire "Address already in use" cuando apagas el server y lo prendes de nuevo
     server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
     server.bind((HOST, PORT))
     print("bind tcp")
@@ -359,10 +354,10 @@ except KeyboardInterrupt:
             pendientes = list(conexiones)
         for c in pendientes:
             try:
-                c.shutdown(SHUT_RDWR)   # el recv de cada hilo devuelve ""
+                c.shutdown(SHUT_RDWR) 
             except OSError:
                 pass
-        time.sleep(0.5)                 # deja que los hilos hagan su limpieza
-    except KeyboardInterrupt: # Si se spamea el Control + C lo ignora y lo lee una vez sola
+        time.sleep(0.5)                
+    except KeyboardInterrupt:
         pass
     print(f"Servidor cerrado. Agentes que quedaban: {len(agents)}")
