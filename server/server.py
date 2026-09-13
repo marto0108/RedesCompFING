@@ -4,6 +4,7 @@ from collections import deque
 import queue
 import logging
 import time 
+from datetime import datetime
 from pathlib import Path
 
 ADMIN_KEY = "admin123"
@@ -15,7 +16,10 @@ INTENTOS = 3
 UMBRAL_CPU = 75.0
 UMBRAL_MEM = 75.0
 
-ALERT_LOG = Path(__file__).with_name("bitacora.log")
+BITACORAS_DIR = Path(__file__).resolve().parent / "bitacoras"
+BITACORAS_DIR.mkdir(parents=True, exist_ok=True)
+BITACORA_TIMESTAMP = datetime.now().strftime("%Y-%m-%d_%H-%M-%S_%f")
+ALERT_LOG = BITACORAS_DIR / f"({BITACORA_TIMESTAMP})bitacora.log"
 alert_logger = logging.getLogger("alertas")
 alert_logger.setLevel(logging.WARNING)
 
