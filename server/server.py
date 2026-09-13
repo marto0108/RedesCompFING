@@ -63,7 +63,6 @@ def admin_menu(client_socket, addr):
             break
             
         buffer = data.decode(FORMAT).split()
-        print(f"buffer {buffer}")
         command = buffer[0]
         print(f"Command {command}\n")
         match command:
