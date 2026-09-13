@@ -1,4 +1,4 @@
 __pycache__/
 *.pyc
 *.pyo
-/server/bitacora.log
+*.log
