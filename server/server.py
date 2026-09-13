@@ -59,18 +59,17 @@ def admin_menu(client_socket, addr):
 
         data = client_socket.recv(1024)
         if not data:
-            print(f"Cliente admin {addr} desconectado")
+            print(f"Cliente admin {addr} desconectado\n")
             break
             
         buffer = data.decode(FORMAT).split()
         print(f"buffer {buffer}")
         command = buffer[0]
-        print(f"Command {command}")
+        print(f"Command {command}\n")
         match command:
             case "END":
                 break
             case "LIST_AGENTS":
-                print("admin L")
                 with agents_lock:
                     ids = list(agents.keys())
                 respuesta = f"AGENTS {len(ids)} " + " ".join(str(i) for i in ids) + "\n"
@@ -188,12 +187,12 @@ def client_menu(client_socket, addr, id):
                         if atr_1 == "CPU":
                             with agents_lock:
                                 agents[id]["cpu"].append(atr_2)
-                                print("id:", id, "cpu:", agents[id]["cpu"])
+                                print(f"Metric received from id: {id} CPU: {atr_2}\n")
 
                         elif atr_1 == "MEM":
                             with agents_lock:
                                 agents[id]["mem"].append(atr_2)
-                                print("id:", id, "mem:", agents[id]["mem"])
+                                print(f"Metric received from id: {id} MEM: {atr_2}\n")
 
                         else:
                             client_socket.sendall("ERROR\n".encode(FORMAT))
@@ -202,7 +201,7 @@ def client_menu(client_socket, addr, id):
                         client_socket.sendall("ERROR\n".encode(FORMAT))
                     else:
                         if atr_1 == "CPU":
-                            print(f"ALERT CPU {atr_2} from agent {id}")
+                            print(f"ALERT CPU {atr_2} from agent {id}\n")
                             alert_logger.warning(
                                 "agent_id=%s | address=%s | metric=CPU | value=%.2f",
                                 id,
@@ -211,7 +210,7 @@ def client_menu(client_socket, addr, id):
                             )
                         else:
                             if atr_1 == "MEM":
-                                print(f"ALERT MEM {atr_2} from agent {id}")
+                                print(f"ALERT MEM {atr_2} from agent {id}\n")
                                 alert_logger.warning(
                                     "agent_id=%s | address=%s | metric=MEM | value=%.2f",
                                     id,
@@ -268,14 +267,9 @@ def handle_client(client_socket, addr):
                     case "REGISTER":
                         if arg == CLIENT_KEY:
                             id = registrarCliente(client_socket, addr)
-
                             client_socket.sendall("REG_RESP\n".encode(FORMAT))
-
-                            for agent_key in agents:
-                                print("id:", agent_key, "address:", agents[agent_key]["addr"])
-
+                            print(f"Se registro el cliente con id: {id} y direccion: {addr}\n")
                             client_menu(client_socket, addr, id)
-
                             break
                         else:
                             tries -= 1
@@ -315,11 +309,10 @@ def udp_server():
 
     while True : 
         data, userAddress = serverUDP.recvfrom(1024)
-        print(data, userAddress)
         msg = data.decode(FORMAT).strip() 
 
         if msg == "DISCOVER":
-            print(f"Recibi DISCOVER desde {userAddress}")
+            print(f"Recibi DISCOVER desde {userAddress}\n")
             respuesta = f"SERVER {UMBRAL_CPU} {UMBRAL_MEM} {PORT}\n"
             serverUDP.sendto(respuesta.encode(FORMAT), userAddress)
 
@@ -332,7 +325,7 @@ def tcp_server():
 
     while True:
         cli_socket, cli_address = server.accept()
-        print(f"Connection from {cli_address} has been established.")
+        print(f"Connection from {cli_address} has been established\n")
 
         with conexiones_lock:
             conexiones.add(cli_socket)
