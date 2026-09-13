@@ -310,12 +310,11 @@ def udp_server():
     #abrir el socket para UDP (usa SOCK_DGRAM)
     serverUDP = socket(AF_INET, SOCK_DGRAM)
     serverUDP.bind((HOST, PORT))
-    print("binf udp")
+    print("Binded udp")
     print("[UDP] esperando DISCOVER")
 
     while True : 
         data, userAddress = serverUDP.recvfrom(1024)
-        print("llega mensaje")
         print(data, userAddress)
         msg = data.decode(FORMAT).strip() 
 
@@ -328,8 +327,8 @@ def tcp_server():
     server = socket(AF_INET, SOCK_STREAM)
     server.setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)
     server.bind((HOST, PORT))
-    print("bind tcp")
     server.listen()
+    print("Binded tcp server and listening")
 
     while True:
         cli_socket, cli_address = server.accept()

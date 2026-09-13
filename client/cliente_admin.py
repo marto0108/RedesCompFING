@@ -1,11 +1,7 @@
 FORMAT = 'utf-8'
 import socket
 
-def recibir_linea(server, buffer):
-    #Lo que hace esta funcion es recibir la data y hasta que no llegue a un \n no parar de pedir y te retorna la linea completa
-    #Es necesaria para el get_proc por que envia tanta data que no te da en un recv solo y hacerlo enorme es una chanchada
-    #Y tcp no respeta frontera entre mensajes o algo asi podemos decir
-    
+def recibir_linea(server, buffer):    
     while "\n" not in buffer["message"]:
         try:
             data = server.recv(4096)
