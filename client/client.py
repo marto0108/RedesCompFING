@@ -11,13 +11,30 @@ FORMAT = 'utf-8'
 BROADCASTADDRESS = "255.255.255.255"
 PORT = 6050
 
-def descubrir_udp(intentos=5, timeout=3): 
+def ip_y_broadcast_locales():
+    """Asumimos una sola red activa: devuelve (ip, broadcast) de la primera
+    interfaz IPv4 que no sea loopback. Si no encuentra ninguna (raro), cae
+    en (None, BROADCASTADDRESS) y se manda el broadcast limitado sin bind."""
+    stats = psutil.net_if_stats()
+    for nombre, direcciones in psutil.net_if_addrs().items():
+        if nombre not in stats or not stats[nombre].isup:
+            continue
+        for direccion in direcciones:
+            if direccion.family == AF_INET and direccion.address != "127.0.0.1" and direccion.broadcast:
+                return direccion.address, direccion.broadcast
+    return None, BROADCASTADDRESS
+
+def descubrir_udp(intentos=5, timeout=3):
+    ip_local, broadcast = ip_y_broadcast_locales()
+
     clientSocket = socket(AF_INET, SOCK_DGRAM)
     clientSocket.setsockopt(SOL_SOCKET, SO_BROADCAST, 1)
+    if ip_local:
+        clientSocket.bind((ip_local, 0))
     clientSocket.settimeout(timeout)
 
     for intento in range(intentos):
-        clientSocket.sendto("DISCOVER\n".encode(), (BROADCASTADDRESS, PORT))
+        clientSocket.sendto("DISCOVER\n".encode(), (broadcast, PORT))
         try:
             data, serverAddress = clientSocket.recvfrom(2048)
         except TimeoutError:
