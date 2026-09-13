@@ -12,10 +12,9 @@ def descubrir_udp(intentos=5, timeout=3):
     for intento in range(intentos):
         try:
             clientSocket.sendto("DISCOVER\n".encode(), (broadcastAdress, serverPort))
-            print("antes de data")  
+            
             data, serverAddress = clientSocket.recvfrom(2048)
-            print(data, serverAddress)
-            print("HOLA CACHORRO")
+            
         except TimeoutError:
             continue
         
